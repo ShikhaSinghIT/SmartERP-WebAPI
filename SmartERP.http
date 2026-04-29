@@ -1,0 +1,6 @@
+@SmartERP_HostAddress = http://localhost:5191
+
+GET {{SmartERP_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
