@@ -1,59 +1,53 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using SmartERP.Data;
-using SmartERP.Models;
-using Microsoft.EntityFrameworkCore;
+using SmartERP.Services;
+using SmartERP.DTOs;
+using Microsoft.AspNetCore.Authorization;
 
 namespace SmartERP.Controllers
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class ItemController : ControllerBase
     {
-        private readonly AppDbContext _context;
+        private readonly IItemService _service;
 
-        public ItemController(AppDbContext context)
+        public ItemController(IItemService service)
         {
-            _context = context;
+            _service = service;
         }
 
+        // GET: api/item
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Item>>> GetItems()
+        public async Task<IActionResult> GetItems()
         {
-            return await _context.Items.ToListAsync();
+            var items = await _service.GetAllItems();
+            return Ok(items);
         }
 
-        [HttpPost]
-        public async Task<ActionResult<Item>> CreateItem(Item item)
+        // GET: api/item/5
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetItem(int id)
         {
-            _context.Items.Add(item);
-            await _context.SaveChangesAsync();
+            var item = await _service.GetItem(id);
+            if (item == null) return NotFound();
             return Ok(item);
         }
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<Item>> GetItem(int id)
+        // POST: api/item
+        [HttpPost]
+        public async Task<IActionResult> CreateItem(ItemDTO dto)
         {
-            var item = await _context.Items.FindAsync(id);
-            if (item == null) return NotFound();
-            return item;
+            var item = await _service.AddItem(dto);
+            return Ok(item);
         }
 
-        [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateItem(int id, Item item)
-        {
-            if (id != item.Id) return BadRequest();
-            _context.Entry(item).State = EntityState.Modified;
-            await _context.SaveChangesAsync();
-            return NoContent();
-        }
-
+        // DELETE: api/item/5
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteItem(int id)
         {
-            var item = await _context.Items.FindAsync(id);
-            if (item == null) return NotFound();
-            _context.Items.Remove(item);
-            await _context.SaveChangesAsync();
+            var result = await _service.DeleteItem(id);
+            if (!result) return NotFound();
             return NoContent();
         }
     }
